@@ -799,13 +799,13 @@ func (f *Factory) ResumeSandbox(
 		Metadata:     metadata,
 		cgroupHandle: cgroupHandle,
 
-		Template: t,
-		config:   f.config,
-		files:    sandboxFiles,
-		process:  fcHandle,
-
-		cleanup:      cleanup,
+		Template:     t,
+		config:       f.config,
+		files:        sandboxFiles,
+		process:      fcHandle,
 		featureFlags: f.featureFlags,
+
+		cleanup: cleanup,
 
 		APIStoredConfig: apiConfigToStore,
 		CABundle:        f.egressProxy.CABundle(),
@@ -1095,7 +1095,13 @@ func (s *Sandbox) Pause(
 		return nil, fmt.Errorf("failed to get memfile metadata: %w", err)
 	}
 
-	// Start POSTPROCESSING
+	// Start POSTPROCESSING.
+	// When the dedup flag is on we pass the base memfile so pauseProcessMemory
+	// can drop pages that match the base byte-for-byte; otherwise nil disables dedup.
+	var dedupBase block.ReadonlyDevice
+	if s.featureFlags.BoolFlag(ctx, featureflags.MemfileDiffDedupFlag) {
+		dedupBase = originalMemfile
+	}
 	memfileDiff, memfileDiffHeader, err := pauseProcessMemory(
 		ctx,
 		buildID,
@@ -1104,6 +1110,7 @@ func (s *Sandbox) Pause(
 		s.config.DefaultCacheDir,
 		s.process,
 		s.memory.Memfd(ctx),
+		dedupBase,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("error while post processing: %w", err)
@@ -1157,6 +1164,11 @@ func (s *Sandbox) MemoryPrefetchData(ctx context.Context) (block.PrefetchData, e
 	return prefetchData, nil
 }
 
+// pauseProcessMemory exports the dirty guest memory to a local diff cache.
+// When originalMemfile is non-nil, the exported diff is then deduplicated at
+// 4 KiB-page granularity against the base template's memfile: pages that match
+// the base byte-for-byte are dropped from the cache and the returned
+// DiffHeader is rebuilt at page granularity.
 func pauseProcessMemory(
 	ctx context.Context,
 	buildID uuid.UUID,
@@ -1165,9 +1177,27 @@ func pauseProcessMemory(
 	cacheDir string,
 	fc *fc.Process,
 	memfd *block.Memfd,
+	originalMemfile block.ReadonlyDevice,
 ) (d build.Diff, h *header.Header, e error) {
 	ctx, span := tracer.Start(ctx, "process-memory")
 	defer span.End()
+
+	cache, newDiffMeta, err := fc.ExportMemory(
+		ctx,
+		buildID,
+		diffMetadata.Dirty,
+		cacheDir,
+		diffMetadata.BlockSize,
+		memfd,
+		originalMemfile,
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to export memory: %w", err)
+	}
+
+	if newDiffMeta != nil {
+		diffMetadata = newDiffMeta
+	}
 
 	header, err := diffMetadata.ToDiffHeader(ctx, originalHeader, buildID)
 	if err != nil {
@@ -1176,20 +1206,7 @@ func pauseProcessMemory(
 			memfdErr = memfd.Close()
 		}
 
-		return nil, nil, errors.Join(fmt.Errorf("failed to create memfile header: %w", err), memfdErr)
-	}
-
-	memfileDiffPath := build.GenerateDiffCachePath(cacheDir, buildID.String(), build.Memfile)
-
-	cache, err := fc.ExportMemory(
-		ctx,
-		diffMetadata.Dirty,
-		memfileDiffPath,
-		diffMetadata.BlockSize,
-		memfd,
-	)
-	if err != nil {
-		return nil, nil, fmt.Errorf("failed to export memory: %w", err)
+		return nil, nil, errors.Join(fmt.Errorf("failed to create memfile header: %w", err), errors.Join(cache.Close(), memfdErr))
 	}
 
 	diff, err := build.NewLocalDiffFromCache(
