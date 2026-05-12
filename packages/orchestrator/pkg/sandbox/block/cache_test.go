@@ -792,7 +792,9 @@ func TestCopyFromMemfd_FullRange(t *testing.T) {
 		{Start: 0, Size: size},
 	}
 
-	cache, err := NewCacheFromMemfd(t.Context(), pageSize, t.TempDir()+"/cache", NewFromFd(fd), ranges)
+	memfd := NewFromFd(fd, int(size))
+
+	cache, err := NewCacheFromMemfd(t.Context(), pageSize, t.TempDir()+"/cache", memfd, ranges)
 	require.NoError(t, err)
 	t.Cleanup(func() { cache.Close() })
 
@@ -819,7 +821,9 @@ func TestCopyFromMemfd_MultipleRanges(t *testing.T) {
 		{Start: pageSize * 5, Size: pageSize},
 	}
 
-	cache, err := NewCacheFromMemfd(t.Context(), pageSize, t.TempDir()+"/cache", NewFromFd(fd), ranges)
+	memfd := NewFromFd(fd, int(size))
+
+	cache, err := NewCacheFromMemfd(t.Context(), pageSize, t.TempDir()+"/cache", memfd, ranges)
 	require.NoError(t, err)
 	t.Cleanup(func() { cache.Close() })
 
@@ -863,7 +867,9 @@ func TestExportMemoryFromMemfd_DirtyBitmap(t *testing.T) {
 		ranges = append(ranges, r)
 	}
 
-	cache, err := NewCacheFromMemfd(t.Context(), pageSize, t.TempDir()+"/cache", NewFromFd(fd), ranges)
+	memfd := NewFromFd(fd, int(size))
+
+	cache, err := NewCacheFromMemfd(t.Context(), pageSize, t.TempDir()+"/cache", memfd, ranges)
 	require.NoError(t, err)
 	t.Cleanup(func() { cache.Close() })
 

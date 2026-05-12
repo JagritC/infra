@@ -513,30 +513,14 @@ func (c *Cache) copyFromMemfd(ctx context.Context, memfd *Memfd, ranges []Range)
 		default:
 		}
 
-		srcOff := r.Start
-		remaining := r.Size
-		rangeStart := cacheOff
-
-		for remaining > 0 {
-			n, err := unix.Pread(memfd.memfd, (*c.mmap)[cacheOff:cacheOff+remaining], srcOff)
-			if errors.Is(err, syscall.EINTR) {
-				continue
-			}
-
-			if err != nil {
-				return fmt.Errorf("pread from memfd failed: %w", err)
-			}
-
-			if n == 0 {
-				return fmt.Errorf("pread from memfd: EOF with %d bytes remaining", remaining)
-			}
-
-			srcOff += int64(n)
-			cacheOff += int64(n)
-			remaining -= int64(n)
+		src, err := memfd.Slice(r.Start, r.Size)
+		if err != nil {
+			return fmt.Errorf("memfd slice at %d (size %d): %w", r.Start, r.Size, err)
 		}
+		copy((*c.mmap)[cacheOff:cacheOff+r.Size], src)
 
-		c.setIsCached(rangeStart, r.Size)
+		c.setIsCached(cacheOff, r.Size)
+		cacheOff += r.Size
 	}
 
 	return nil
