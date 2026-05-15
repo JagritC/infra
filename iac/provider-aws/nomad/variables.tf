@@ -49,8 +49,18 @@ variable "ingress_count" {
   type = number
 }
 
+variable "ingress_cpu_count" {
+  type    = number
+  default = 1
+}
+
 # Client Proxy
 variable "client_proxy_count" {
+  type    = number
+  default = 1
+}
+
+variable "client_proxy_cpu_count" {
   type    = number
   default = 1
 }
@@ -281,6 +291,11 @@ variable "loki_port" {
   default = 3100
 }
 
+variable "loki_cpu_count" {
+  type    = number
+  default = 1
+}
+
 variable "logs_health_proxy_port" {
   type    = number
   default = 44313
@@ -290,6 +305,11 @@ variable "logs_health_proxy_port" {
 variable "otel_collector_grpc_port" {
   type    = number
   default = 4317
+}
+
+variable "otel_collector_cpu_count" {
+  type    = number
+  default = 1
 }
 
 variable "logs_proxy_port" {

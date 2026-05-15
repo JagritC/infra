@@ -35,6 +35,7 @@ module "otel_collector" {
   source = "../../modules/job-otel-collector"
 
   provider_name = "aws"
+  cpu_count     = var.otel_collector_cpu_count
 
   otel_collector_grpc_port = var.otel_collector_grpc_port
 
@@ -76,6 +77,7 @@ module "ingress" {
   source = "../../modules/job-ingress"
 
   ingress_count        = var.ingress_count
+  ingress_cpu_count    = var.ingress_cpu_count
   ingress_proxy_port   = var.ingress_port
   traefik_config_files = var.traefik_config_files
 
@@ -91,8 +93,9 @@ module "ingress" {
 module "client_proxy" {
   source = "../../modules/job-client-proxy"
 
-  update_stanza      = var.api_cluster_size > 1
-  client_proxy_count = var.client_proxy_count
+  update_stanza          = var.api_cluster_size > 1
+  client_proxy_count     = var.client_proxy_count
+  client_proxy_cpu_count = var.client_proxy_cpu_count
 
   node_pool   = var.api_node_pool
   environment = var.environment
@@ -263,6 +266,7 @@ module "loki" {
   node_pool          = var.api_node_pool
   prevent_colocation = var.api_cluster_size > 2
   bucket_name        = var.loki_bucket_name
+  cpu_count          = var.loki_cpu_count
   loki_port          = var.loki_port
 }
 

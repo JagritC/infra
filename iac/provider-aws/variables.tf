@@ -49,6 +49,11 @@ variable "api_server_machine_type" {
   default = "t3.xlarge"
 }
 
+variable "api_cpu_count" {
+  type    = number
+  default = 1
+}
+
 variable "api_image_family_prefix" {
   type    = string
   default = ""
@@ -59,7 +64,17 @@ variable "ingress_count" {
   default = 1
 }
 
+variable "ingress_cpu_count" {
+  type    = number
+  default = 1
+}
+
 variable "client_proxy_count" {
+  type    = number
+  default = 1
+}
+
+variable "client_proxy_cpu_count" {
   type    = number
   default = 1
 }
@@ -72,6 +87,16 @@ variable "clickhouse_cluster_size" {
 variable "clickhouse_server_machine_type" {
   type    = string
   default = "t3.xlarge"
+}
+
+variable "clickhouse_cpu_count" {
+  type    = number
+  default = 4
+}
+
+variable "clickhouse_memory_mb" {
+  type    = number
+  default = 8192
 }
 
 variable "clickhouse_image_family_prefix" {
@@ -191,6 +216,16 @@ variable "auth_db_max_open_connections" {
 variable "auth_db_min_idle_connections" {
   type    = number
   default = 5
+}
+
+variable "loki_cpu_count" {
+  type    = number
+  default = 1
+}
+
+variable "otel_collector_cpu_count" {
+  type    = number
+  default = 1
 }
 
 variable "enable_otel_router_logs" {

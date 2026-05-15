@@ -183,6 +183,7 @@ module "nomad" {
   clickhouse_jobs_prefix = local.clickhouse_jobs_prefix
 
   api_cluster_size               = var.api_cluster_size
+  api_cpu_count                  = var.api_cpu_count
   api_internal_grpc_port         = var.api_internal_grpc_port
   api_repository_name            = module.init.api_repository_name
   db_migrator_repository_name    = module.init.db_migrator_repository_name
@@ -193,9 +194,11 @@ module "nomad" {
 
   ingress_port         = local.ingress_port
   ingress_count        = var.ingress_count
+  ingress_cpu_count    = var.ingress_cpu_count
   traefik_config_files = var.traefik_config_files
 
   client_proxy_count           = var.client_proxy_count
+  client_proxy_cpu_count       = var.client_proxy_cpu_count
   client_proxy_repository_name = module.init.client_proxy_repository_name
 
   orchestrator_node_pool              = local.client_pool_name
@@ -220,8 +223,11 @@ module "nomad" {
   redis_tls_ca_base64 = local.redis_tls_ca_base64
 
   loki_bucket_name = module.init.loki_bucket_name
+  loki_cpu_count   = var.loki_cpu_count
 
   clickhouse_cluster_size             = var.clickhouse_cluster_size
+  clickhouse_cpu_count                = var.clickhouse_cpu_count
+  clickhouse_memory_mb                = var.clickhouse_memory_mb
   clickhouse_username                 = module.init.clickhouse.username
   clickhouse_password                 = module.init.clickhouse.password
   clickhouse_server_secret            = module.init.clickhouse.server_secret
@@ -235,6 +241,7 @@ module "nomad" {
 
   enable_otel_router_metrics = var.enable_otel_router_metrics
   otel_router_grpc_port      = var.otel_router_grpc_port
+  otel_collector_cpu_count   = var.otel_collector_cpu_count
 
   db_max_open_connections      = var.db_max_open_connections
   db_min_idle_connections      = var.db_min_idle_connections
